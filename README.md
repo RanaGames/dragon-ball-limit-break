@@ -1,31 +1,30 @@
-# Dragon Ball: Limit Break — Online Edition 6.0
+# Dragon Ball: Limit Break — v10.0
+Unofficial fan prototype, for personal testing. No official game assets or server affiliation. The included procedural fighters are not professional rigged character models.
 
-Unofficial fan-game prototype. This is the v5.0 multiplayer game with the v6.0 UI refresh and unchanged WebSocket relay. Menu artwork is embedded as compressed concept-art crops; gameplay models remain procedural. The UI uses generated concept artwork; rights to the franchise are not granted by this package. The previous HTML build is unchanged.
+## Run offline
+Open `index.html` in a modern browser. All game assets are embedded. Use mobile touch controls or the keyboard; the Move List explains the controls. No server is required for offline modes. Local save keys from previous builds are retained (browser/origin permitting).
 
-## Local / LAN test
+## Run multiplayer
+Python 3.10+ is required.
 
-1. Install Python 3.10 or newer. Extract this entire ZIP to one folder.
-2. In that folder run `python -m pip install -r requirements.txt`.
-3. Run `python server.py`. It listens on port 8080 by default; set the PORT environment variable to change it.
-4. Open `http://localhost:8080` in a browser on the server computer. For another device on your local Wi-Fi, use `http://<server-computer-LAN-IP>:8080` and allow the port through the host firewall if necessary. Do not use localhost on the other phone.
-5. Both players select Online Versus. Choose fighters. One creates a private room, then the other joins with the six-character code. Or both choose Quick Match. The host chooses the arena. The match starts automatically.
-6. Keep both game windows in the foreground. Each player uses the normal touch controls or keyboard. P1 is the room host; P2 is the guest. Both must vote to rematch. Disconnects close the room.
+```sh
+python -m pip install -r requirements.txt
+python server.py
+```
+Open `http://localhost:8080` on the host computer. For other devices on the same network, use the host computer's LAN IP with port 8080 and allow the port in the firewall. For internet play, deploy the entire folder to a Python-capable web host, enable HTTPS and WebSocket upgrades, preserve the public Host header, and open the same hosted URL on both devices. The included Dockerfile is an alternative. The client connects to `/ws` on the same origin. `GET /health` is available for health checks. Nothing is pre-hosted.
 
-## Internet deployment
+Select Online Versus, choose a fighter, create/share a private room or Quick Match. Both players should keep the game in the foreground. Rematch requires both players to vote. A disconnect closes the room. Online uses standard capsules. The v10 server and v10 client must be deployed together: the new protocol requires match IDs and sequence numbers.
 
-Deploy this folder on a Python or Docker host that supports persistent WebSockets. The start command is `python server.py`. The included Dockerfile is an alternative. Expose the configured PORT, and serve the application over HTTPS with WebSocket upgrade support at `/ws`. Preserve the public Host header when using a reverse proxy. Both players must use the same deployed URL. The server serves the HTML itself, so no separate frontend hosting is required. `/health` is the health-check endpoint. A static-only host such as GitHub Pages cannot run this server. No deployment has been performed.
+## v10 additions
+- Eased procedural punches, alternating strikes, kick poses, movement and defensive/recoil stances. Additional costume and face details.
+- Four cinematic presentation families: beam, orb, barrage and strike. Existing combat timing and damage are unchanged. Transformation name overlays; no forced gameplay pauses.
+- Combat Academy: five repeatable skill drills with locally saved completion.
+- Fighter Profile: locally recorded completed matches, wins and per-fighter offline win counts. Online totals are informal, not authenticated rankings. No rewards for academy drills and no new purchases.
+- Reduced aura/effect option and camera shake toggle.
+- Guest position interpolation, release controls on blur, match/sequence checks and basic snapshot bounds validation.
 
-## Architecture and limitations
+## Tests
+`python test_server.py` exercises private rooms, quick matching, input sanitization, old/duplicate packet rejection, snapshot validation, special-choice relay, results, rematch and disconnect. Browser smoke tests used an embedded HTML document in Chromium at mobile sizes and covered menus, academy transformation completion, effect settings, all 20 fighter renders, cinematic families, melee damage, real snapshot schema compatibility, and record deduplication. Local file navigation and a full two-browser network match could not be tested in the restricted browser environment. Physical-device performance is not verified.
 
-- Casual, host-authoritative combat: the room creator runs the existing 60 Hz combat simulation. The guest sends movement, held controls, and attack edges; the host returns snapshots at up to 20 Hz. A central relay manages room membership and input validation. The guest is not an AI.
-- WebSocket transport with validated action names and ranges, connection heartbeat, room cap, message-size cap and basic message-rate limits. Private room codes are random. Rematches require both votes.
-- Online battles use a common capsule loadout and do not award offline progression. All pre-existing offline modes remain available.
-- This does not provide server-authoritative simulation, rollback, ranked play, matchmaking ratings, anti-cheat, reconnect/resume, accounts or persistence. The host can cheat and has a latency advantage; guest visuals update from received snapshots. Timing-based specials are affected by network latency. Keep the host's browser active; background throttling can stall the match. Ping is round-trip time to the relay, not to the opponent.
-- Before public deployment, review IP rights, abuse controls, capacity and security. Use HTTPS/WSS, and do not use this prototype for competitive stakes.
-
-## Verification performed
-
-JavaScript syntax check and Python compilation. Real WebSocket protocol integration tests using two aiohttp clients passed: private room, quick matchmaking, movement/action validation, special-choice forwarding, snapshot/result relay, mutual rematch and disconnect notification. The container's browser policy blocked navigation to the local server, so browser-to-browser combat and mobile touch behavior over a live connection remain unverified. Test on two real devices before publishing.
-
-## v6 UI checks
-Browser tests with in-memory HTML at 390x844, 320x568, and 844x390 verified menu navigation, 20-fighter selection, combat startup, touch punch control, pause and online lobby navigation. Internet play was not reverified.
+## Limitations
+Host-simulated casual matches, not server-authoritative combat. Schema validation does not establish that host decisions are honest. No accounts, public ranked ladder, dedicated simulation, rollback netcode, online tournaments or professional 3D asset pipeline. Profiles are device-local. For production, add authenticated accounts, server-side deterministic combat, rate/connection hardening, comprehensive end-to-end tests and appropriate IP permissions before distribution.
